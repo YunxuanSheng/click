@@ -2,6 +2,10 @@
 
 Unreleased
 
+- When `show_envvar=True`, error messages for an option that reads its value
+  from an `auto_envvar_prefix` variable now name that variable, matching the
+  help output. {issue}`3914`
+
 - The old parser, deprecated in 8.2, is removed. {meth}`Command.parse_args`
   parses arguments directly. {issue}`2205`
 

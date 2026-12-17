@@ -1298,6 +1298,42 @@ def test_missing_envvar_sequence(runner, envvar, expected):
     assert f"Error: Missing option {expected}." in result.output
 
 
+def test_missing_envvar_auto_prefix(runner):
+    """show_envvar also names the auto_envvar_prefix variable in errors."""
+    option = click.Option(["--port"], show_envvar=True, required=True)
+    cli = click.Command("cli", params=[option])
+    result = runner.invoke(cli, [], auto_envvar_prefix="MYAPP")
+    assert result.exit_code == 2
+    assert "Error: Missing option '--port' (env var: 'MYAPP_PORT')." in result.output
+
+
+def test_bad_value_envvar_auto_prefix(runner):
+    option = click.Option(["--port"], type=int, show_envvar=True)
+    cli = click.Command("cli", params=[option])
+    result = runner.invoke(cli, ["--port", "abc"], auto_envvar_prefix="MYAPP")
+    assert result.exit_code == 2
+    assert (
+        "Error: Invalid value for '--port' (env var: 'MYAPP_PORT'):"
+        " 'abc' is not a valid integer." in result.output
+    )
+
+
+def test_missing_envvar_auto_prefix_disabled(runner):
+    """No hint when the option does not read the automatic variable."""
+    option = click.Option(
+        ["--port"], show_envvar=True, allow_from_autoenv=False, required=True
+    )
+    cli = click.Command("cli", params=[option])
+    result = runner.invoke(cli, [], auto_envvar_prefix="MYAPP")
+    assert result.exit_code == 2
+    assert "Error: Missing option '--port'." in result.output
+
+
+def test_error_hint_without_context():
+    option = click.Option(["--port"], envvar="PORT", show_envvar=True)
+    assert option.get_error_hint(None) == "'--port' (env var: 'PORT')"
+
+
 def test_case_insensitive_choice(runner):
     @click.command()
     @click.option("--foo", type=click.Choice(["Orange", "Apple"], case_sensitive=False))
